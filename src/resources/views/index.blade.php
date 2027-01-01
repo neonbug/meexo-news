@@ -3,7 +3,7 @@
 @foreach ($items as $item)
 	<?php if (mb_strlen($item->slug) == 0) continue; ?>
 	
-	<a href="{{ route('news::slug::' . $item->slug) }}" style="display: block;">
+	<a href="{{ route('news::slug::item-' . $item->id_news) }}" style="display: block;">
 		<div style="border: 1px solid black; width: 150px; height: 150px; float: left; margin-right: 12px;">
 			@if ($item->main_image != null && $item->main_image != '')
 				<img src="{!! Croppa::url('uploads/news/' . $item->main_image, 150, 150) !!}" />

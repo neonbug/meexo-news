@@ -2,6 +2,7 @@
 
 use Request;
 use Auth;
+use Neonbug\Common\Models\Resource;
 
 class AdminController extends \Neonbug\Common\Http\Controllers\BaseAdminController {
 	
@@ -33,6 +34,31 @@ class AdminController extends \Neonbug\Common\Http\Controllers\BaseAdminControll
 		trans($this->getPackageName() . '::admin.title.edit')
 	]; }
 	
+	// with year and month in urls, slugs only have to be unique within a month
+	protected function slugExists($id_language, $slug, $id_item, $field_name)
+	{
+		$date = Request::input('dates.published_from_date');
+		$timestamp = (is_string($date) ? strtotime($date) : false);
+
+		if (config($this->getConfigPrefix() . '.slug_year_month', false) !== true || $timestamp === false)
+		{
+			return parent::slugExists($id_language, $slug, $id_item, $field_name);
+		}
+
+		$ids = Resource::where('table_name', $this->getRoutePrefix())
+			->where('id_language', $id_language)
+			->where('column_name', $field_name)
+			->where('value', $slug)
+			->where('id_row', '!=', $id_item)
+			->pluck('id_row');
+
+		$model = $this->getModel();
+		return $model::whereIn('id_news', $ids)
+			->whereYear('published_from_date', date('Y', $timestamp))
+			->whereMonth('published_from_date', date('n', $timestamp))
+			->exists();
+	}
+
 	public function adminAddPost()
 	{
 		$is_preview = (Request::input('preview') !== null);

@@ -3,6 +3,22 @@
 return [
 	
 	'model' => '\Neonbug\News\Models\News', 
+
+	/*
+	|--------------------------------------------------------------------------
+	| Year and month in urls
+	|--------------------------------------------------------------------------
+	|
+	| Set this to TRUE, if you want urls of news to contain year and month from
+	| published_from_date (e.g. /en/news/2027/1/abc instead of /en/news/abc).
+	|
+	| Slugs then only have to be unique within a month, so there are no routes
+	| named by slug (e.g. news::slug::abc). Use item's id instead
+	| (e.g. news::slug::item-5).
+	|
+	*/
+
+	'slug_year_month' => false,
 	
 	'list' => [
 		'fields' => [
