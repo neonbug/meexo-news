@@ -37,7 +37,7 @@ class AdminController extends \Neonbug\Common\Http\Controllers\BaseAdminControll
 	// with year and month in urls, slugs only have to be unique within a month
 	protected function slugExists($id_language, $slug, $id_item, $field_name)
 	{
-		$date = Request::input('dates.published_from_date');
+		$date = $this->getSlugDates()['published_from_date'] ?? null;
 		$timestamp = (is_string($date) ? strtotime($date) : false);
 
 		if (config($this->getConfigPrefix() . '.slug_year_month', false) !== true || $timestamp === false)
