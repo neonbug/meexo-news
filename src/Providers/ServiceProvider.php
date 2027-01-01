@@ -1,6 +1,7 @@
 <?php namespace Neonbug\News\Providers;
 
 use App;
+use DB;
 use Route;
 use View;
 use Config;
@@ -15,6 +16,8 @@ class ServiceProvider extends \Neonbug\Common\Providers\BaseServiceProvider {
 	const CONTROLLER         = '\Neonbug\News\Controllers\Controller';
 	const ADMIN_CONTROLLER   = '\Neonbug\News\Controllers\AdminController';
 	const FULL_CONFIG_PREFIX = 'neonbug.news';
+
+	protected $slug_prefixes = null; // [ id_news => '2027/1/' ]
 	
 	/**
 	 * Define your route model bindings, pattern filters, etc.
@@ -217,27 +220,44 @@ class ServiceProvider extends \Neonbug\Common\Providers\BaseServiceProvider {
 		
 		$postfix = ($route_name_postfix == '' ? '' : '::' . $route_name_postfix);
 		
+		$year_month = (Config::get(static::FULL_CONFIG_PREFIX . '.slug_year_month', false) === true);
+
 		foreach ($slugs as $slug)
 		{
 			// skip empty slugs
 			if ($slug->value == '') continue;
+
+			$url_prefix = ($year_month ? $this->getSlugPrefix($slug->id_row) : '');
+			if ($url_prefix === null) continue;
+
+			$route_aliases = [ $route_name_prefix . 'item-' . $slug->id_row . $postfix ];
+			// with year and month in urls, several items can have the same slug
+			if (!$year_month) $route_aliases[] = $route_name_prefix . $slug->value . $postfix;
 			
 			/*
 			 * Order matters - route without language postfix should be at the start
 			 * to enable Route::currentRouteName to return this route, instead of
 			 * one of the routes with language postfix
 			 */
-			foreach ([
-				$route_name_prefix . 'item-' . $slug->id_row . $postfix, 
-				$route_name_prefix . $slug->value . $postfix, 
-			] as $route_alias) {
-				$router->get($slug->value, [ 'as' => $route_alias, 
+			foreach ($route_aliases as $route_alias) {
+				$router->get($url_prefix . $slug->value, [ 'as' => $route_alias, 
 					function() use ($slug) {
 					$controller = App::make(static::CONTROLLER);
 					return $controller->callAction('item', [ 'id' => $slug->id_row ]);
 				} ]);
 			}
 		}
+	}
+
+	// returns null if the item doesn't exist
+	protected function getSlugPrefix($id_item)
+	{
+		if ($this->slug_prefixes === null)
+		{
+			$this->slug_prefixes = DB::table(static::TABLE_NAME)->pluck('published_from_date', 'id_news')
+				->map(function($date) { return date('Y/n/', strtotime($date)); })->all();
+		}
+		return $this->slug_prefixes[$id_item] ?? null;
 	}
 
 	/**
