@@ -79,7 +79,8 @@ class Controller extends \App\Http\Controllers\Controller {
 		$allowed_lang_dependent_fields   = $item_data['allowed_lang_dependent_fields'];
 		
 		$model = $this->model;
-		$item = ($id_item == -1 ? new $model() : $model::findOrFail($id_item));
+		$item = ($id_item == -1 ? new $model() : 
+			App::make('\Neonbug\Common\Repositories\VersionRepository')->findForPreview($model, $id_item));
 		
 		$admin_helper = App::make('\Neonbug\Common\Helpers\AdminHelper');
 		$values = $admin_helper->fillItem($item, $fields, $allowed_lang_independent_fields, 

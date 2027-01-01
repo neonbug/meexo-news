@@ -208,6 +208,8 @@ class ServiceProvider extends \Neonbug\Common\Providers\BaseServiceProvider {
 				'as'   => static::PREFIX . '::admin::check-slug', 
 				'uses' => static::ADMIN_CONTROLLER . '@adminCheckSlugPost'
 			]);
+
+			$this->setVersionRoutes($router);
 		});
 
 		parent::boot();
@@ -254,7 +256,7 @@ class ServiceProvider extends \Neonbug\Common\Providers\BaseServiceProvider {
 	{
 		if ($this->slug_prefixes === null)
 		{
-			$this->slug_prefixes = DB::table(static::TABLE_NAME)->pluck('published_from_date', 'id_news')
+			$this->slug_prefixes = DB::table(static::TABLE_NAME)->where('is_live', true)->pluck('published_from_date', 'id_news')
 				->map(function($date) { return date('Y/n/', strtotime($date)); })->all();
 		}
 		return $this->slug_prefixes[$id_item] ?? null;
@@ -271,6 +273,8 @@ class ServiceProvider extends \Neonbug\Common\Providers\BaseServiceProvider {
 	 */
 	public function register()
 	{
+		$this->registerVersions(config('neonbug.news.model'));
+
 		//===========
 		//== BINDS ==
 		//===========
